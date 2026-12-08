@@ -38,15 +38,13 @@ export default function Settings() {
     assignedHotelIds: string[];
     assignedFacilityIds: string[];
     status: 'active' | 'inactive';
-    isPrimarySensitiveDataOwner: boolean;
   }>({
     fullName: '',
     email: '',
     role: 'hotel_hr_manager',
     assignedHotelIds: [],
     assignedFacilityIds: [],
-    status: 'active',
-    isPrimarySensitiveDataOwner: false
+    status: 'active'
   });
 
   const [selectedRole, setSelectedRole] = useState<string>('hr_director');
@@ -77,7 +75,7 @@ export default function Settings() {
   const closeForm = () => {
     setShowAddForm(false);
     setEditingUser(null);
-    setFormData({ fullName: '', email: '', role: 'hotel_hr_manager', assignedHotelIds: [], assignedFacilityIds: [], status: 'active', isPrimarySensitiveDataOwner: false });
+    setFormData({ fullName: '', email: '', role: 'hotel_hr_manager', assignedHotelIds: [], assignedFacilityIds: [], status: 'active' });
   };
 
   const startEdit = (userId: string) => {
@@ -89,8 +87,7 @@ export default function Settings() {
       role: user.role,
       assignedHotelIds: user.assignedHotelIds || [],
       assignedFacilityIds: user.assignedFacilityIds || [],
-      status: user.status || 'active',
-      isPrimarySensitiveDataOwner: user.isPrimarySensitiveDataOwner || false
+      status: user.status || 'active'
     });
     setEditingUser(userId);
     setShowAddForm(true);
@@ -212,11 +209,6 @@ export default function Settings() {
                         <span className="px-2 py-1 bg-stone-100 text-stone-600 rounded text-xs font-semibold">
                           {ROLE_NAMES[user.role] || user.role}
                         </span>
-                        {(user.isPrimarySensitiveDataOwner || user.email === 'alper28072011@gmail.com') && (
-                          <span className="px-1.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded text-[10px] font-bold uppercase tracking-wider" title="Hassas Veri Esas Sorumlusu">
-                            🛡️ Esas Sorumlu
-                          </span>
-                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4">
@@ -447,23 +439,6 @@ export default function Settings() {
 
               </div>
 
-              <div className="mt-4 p-4 bg-[#7C8363]/5 rounded-xl border border-[#7C8363]/10 flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  id="isPrimarySensitiveDataOwner"
-                  className="w-4.5 h-4.5 mt-0.5 rounded text-[#7C8363] focus:ring-[#7C8363] cursor-pointer"
-                  checked={formData.isPrimarySensitiveDataOwner}
-                  onChange={(e) => setFormData({...formData, isPrimarySensitiveDataOwner: e.target.checked})}
-                />
-                <div>
-                  <label htmlFor="isPrimarySensitiveDataOwner" className="block text-sm font-bold text-stone-800 cursor-pointer">
-                    Hassas Veri Esas Sorumlusu (Lojmanların Esas Sorumlusu)
-                  </label>
-                  <p className="text-xs text-stone-500 mt-1">
-                    Bu kullanıcı, personellerin Telefon ve Doğum Tarihi gibi hassas verilerini istek göndermeksizin doğrudan görebilir ve diğer kullanıcıların bu verileri görme taleplerini onaylayabilir.
-                  </p>
-                </div>
-              </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-[#E8E6E1]">
                 <button type="button" onClick={closeForm} className="px-5 py-2 text-sm font-semibold text-stone-600 hover:bg-stone-100 rounded-xl transition-colors">

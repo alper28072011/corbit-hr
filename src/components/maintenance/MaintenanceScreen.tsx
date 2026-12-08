@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Wrench, Clock, Mail, Phone, RefreshCw, LogOut, ShieldAlert, Sparkles, AlertCircle } from "lucide-react";
+import { Wrench, Clock, Mail, RefreshCw, LogOut, ShieldAlert, Sparkles, AlertCircle } from "lucide-react";
 import { useStore } from "../../store/useStore";
 import { auth } from "../../lib/firebase";
 import { cn } from "../../lib/utils";
@@ -15,7 +15,6 @@ export default function MaintenanceScreen() {
   const message = maintenance?.message || "Sistemlerimizde altyapı güçlendirme ve güvenlik güncellemeleri yapılmaktadır. Bu süre zarfında uygulamamız geçici olarak servis dışıdır. Kısa süre içinde tekrar hizmetinizde olacağız.";
   const estimatedEndTime = maintenance?.estimatedEndTime;
   const contactEmail = maintenance?.contactEmail;
-  const contactPhone = maintenance?.contactPhone;
 
   // Live countdown timer calculation if estimatedEndTime is provided
   useEffect(() => {
@@ -182,7 +181,7 @@ export default function MaintenanceScreen() {
         </div>
 
         {/* Emergency Contact Info (if configured) */}
-        {(contactEmail || contactPhone) && (
+        {contactEmail && (
           <div className="mb-8 pt-4 border-t border-stone-100 flex flex-wrap items-center justify-center gap-4 text-xs text-stone-600">
             <span className="font-semibold text-stone-400">Acil Durum İletişim:</span>
             {contactEmail && (
@@ -192,15 +191,6 @@ export default function MaintenanceScreen() {
               >
                 <Mail className="w-3.5 h-3.5" />
                 <span>{contactEmail}</span>
-              </a>
-            )}
-            {contactPhone && (
-              <a 
-                href={`tel:${contactPhone}`}
-                className="inline-flex items-center gap-1.5 text-[#7C8363] hover:text-[#2D332D] font-bold transition-colors underline decoration-stone-300 underline-offset-4"
-              >
-                <Phone className="w-3.5 h-3.5" />
-                <span>{contactPhone}</span>
               </a>
             )}
           </div>

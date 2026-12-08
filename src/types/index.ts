@@ -14,7 +14,6 @@ export interface Facility {
   status: 'active' | 'passive';
   address?: string;
   contactPerson?: string;
-  contactPhone?: string;
 }
 
 export type GenderType = 'male' | 'female' | 'mixed' | 'Aile';
@@ -39,10 +38,8 @@ export interface User {
   assignedHotelId?: string;
   assignedFacilityId?: string;
   status?: 'active' | 'inactive';
-  phone?: string;
   avatarUrl?: string;
   createdAt?: number;
-  isPrimarySensitiveDataOwner?: boolean;
 }
 
 export interface FeaturePermission {
@@ -79,9 +76,6 @@ export interface Room {
 export interface Staff {
   id: string;
   fullName: string;
-  tcNo: string;
-  phone: string;
-  birthDate?: string;
   department: string;
   position: string;
   hotelId: string;
@@ -168,24 +162,12 @@ export interface SupportTicket {
   messages: SupportMessage[];
 }
 
-export interface SensitiveDataAccessRequest {
-  id: string;
-  userId: string;
-  userName: string;
-  userEmail: string;
-  status: 'Bekliyor' | 'Onaylandı' | 'Reddedildi';
-  createdAt: number;
-  approvedBy?: string;
-  approvedAt?: number;
-}
-
 export interface MaintenanceSettings {
   enabled: boolean;
   title: string;
   message: string;
   estimatedEndTime?: string | null; // ISO date string or datetime-local string
   contactEmail?: string | null;
-  contactPhone?: string | null;
   allowedRoles?: string[]; // default ['super_admin']
   updatedAt?: number;
   updatedBy?: string;

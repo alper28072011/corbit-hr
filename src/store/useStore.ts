@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { Hotel, Facility, Room, Staff, Accommodation, MaintenanceTicket, User, RoleConfig, ActionLog, ApprovalRequest, RolePermissions, SupportTicket, SensitiveDataAccessRequest, MaintenanceSettings, AppSettings } from '../types';
+import { Hotel, Facility, Room, Staff, Accommodation, MaintenanceTicket, User, RoleConfig, ActionLog, ApprovalRequest, RolePermissions, SupportTicket, MaintenanceSettings, AppSettings } from '../types';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
 import { doc, setDoc, collection, addDoc, updateDoc, deleteDoc, writeBatch, query, where, getDocs, arrayUnion, deleteField, getDoc } from 'firebase/firestore';
 import { updatePassword } from 'firebase/auth';
+import { stripPersonalData } from '../lib/utils';
 
 export interface UiPreferences {
   activeTabs: Record<string, string>;       // Örn: { facilityPage: 'dorms', profilePage: 'security' }
@@ -25,7 +26,6 @@ interface AppState {
   maintenanceTickets: MaintenanceTicket[];
   approvalRequests: ApprovalRequest[];
   supportTickets: SupportTicket[];
-  sensitiveDataAccessRequests: SensitiveDataAccessRequest[];
   
   uiPreferences: UiPreferences;
   setUiPreference: <K extends keyof UiPreferences>(key: K, pageKey: string, value: any) => void;
@@ -45,7 +45,6 @@ interface AppState {
   setMaintenanceTickets: (tickets: MaintenanceTicket[]) => void;
   setApprovalRequests: (reqs: ApprovalRequest[]) => void;
   setSupportTickets: (tickets: SupportTicket[]) => void;
-  setSensitiveDataAccessRequests: (reqs: SensitiveDataAccessRequest[]) => void;
   
   // Actions
   addUser: (user: Omit<User, 'id'>) => Promise<void>;
@@ -99,8 +98,6 @@ interface AppState {
   cancelApprovalRequest: (id: string, staffId: string) => Promise<void>;
   markApprovalRequestAsRead: (id: string) => Promise<void>;
   
-  addSensitiveDataAccessRequest: (userId: string, userName: string, userEmail: string) => Promise<void>;
-  resolveSensitiveDataAccessRequest: (id: string, status: 'Onaylandı' | 'Reddedildi') => Promise<void>;
   
   createSupportTicket: (ticketData: Omit<SupportTicket, 'id' | 'userId' | 'userName' | 'userEmail' | 'status' | 'messages' | 'createdAt' | 'updatedAt'>, initialMessage: string) => Promise<void>;
   sendSupportMessage: (ticketId: string, messageText: string) => Promise<void>;
@@ -134,7 +131,6 @@ export const useStore = create<AppState>()(
       maintenanceTickets: [],
       approvalRequests: [],
       supportTickets: [],
-      sensitiveDataAccessRequests: [],
       logs: [],
       appSettings: {},
       refreshTrigger: 0,
@@ -181,7 +177,6 @@ export const useStore = create<AppState>()(
       setMaintenanceTickets: (maintenanceTickets) => set({ maintenanceTickets }),
       setApprovalRequests: (approvalRequests) => set({ approvalRequests }),
       setSupportTickets: (supportTickets) => set({ supportTickets }),
-      setSensitiveDataAccessRequests: (sensitiveDataAccessRequests) => set({ sensitiveDataAccessRequests }),
       setLogs: (logs) => set({ logs }),
       setAppSettings: (appSettings) => set({ appSettings }),
 
@@ -256,7 +251,6 @@ export const useStore = create<AppState>()(
           // Secure: Do not allow modifying restricted fields
           const safeData = {
             fullName: profileData.fullName,
-            phone: profileData.phone,
             avatarUrl: profileData.avatarUrl,
           };
           
@@ -388,7 +382,7 @@ export const useStore = create<AppState>()(
          try {
            const batch = writeBatch(db);
            const staffDocRef = doc(collection(db, "staff"));
-           const finalStaffData = { ...staffData, createdAt: Date.now() };
+           const finalStaffData = { ...stripPersonalData(staffData as any), createdAt: Date.now() };
            batch.set(staffDocRef, finalStaffData);
 
            const state = get();
@@ -416,7 +410,7 @@ export const useStore = create<AppState>()(
           
           staffList.forEach(item => {
             const docRef = doc(collection(db, "staff"));
-            const staffData = { ...item.staff, createdAt: Date.now() };
+            const staffData = { ...stripPersonalData(item.staff as any), createdAt: Date.now() };
             
             if (item.placement) {
               staffData.status = 'placed';
@@ -471,6 +465,7 @@ export const useStore = create<AppState>()(
            const state = get();
            const oldData = state.staff.find(s => s.id === id);
            
+           data = stripPersonalData(data as any);
            const batch = writeBatch(db);
            batch.update(doc(db, "staff", id), data);
 
@@ -1137,51 +1132,6 @@ export const useStore = create<AppState>()(
         }
       },
 
-      addSensitiveDataAccessRequest: async (userId, userName, userEmail) => {
-        try {
-          const payload = {
-            userId,
-            userName,
-            userEmail,
-            createdAt: Date.now(),
-            status: 'Bekliyor' as const
-          };
-          await addDoc(collection(db, "sensitiveDataAccessRequests"), payload);
-        } catch (error) {
-          handleFirestoreError(error, OperationType.CREATE, "sensitiveDataAccessRequests");
-        }
-      },
-
-      resolveSensitiveDataAccessRequest: async (id, status) => {
-        try {
-          const state = get();
-          const req = state.sensitiveDataAccessRequests.find(r => r.id === id);
-          if (!req) return;
-          
-          const batch = writeBatch(db);
-          batch.update(doc(db, "sensitiveDataAccessRequests", id), {
-            status,
-            approvedBy: state.currentUser?.fullName || state.currentUser?.email || 'System',
-            approvedAt: Date.now()
-          });
-
-          // Log the action
-          const logDocRef = doc(collection(db, "logs"));
-          batch.set(logDocRef, {
-             entityId: id,
-             entityType: 'staff',
-             action: 'update',
-             changes: `${req.userName} (${req.userEmail}) isimli kullanıcının hassas verileri görme talebi ${status === 'Onaylandı' ? 'Onaylandı' : 'Reddedildi'}.`,
-             performedBy: state.currentUser?.fullName || state.currentUser?.email || 'System',
-             timestamp: Date.now()
-          });
-
-          await batch.commit();
-        } catch (error) {
-          handleFirestoreError(error, OperationType.UPDATE, `sensitiveDataAccessRequests/${id}`);
-        }
-      },
-
       updateAppVersion: async (version: string) => {
         try {
           await setDoc(doc(db, "settings", "general"), { version: version || '1.0.0' }, { merge: true });
@@ -1207,9 +1157,6 @@ export const useStore = create<AppState>()(
               : null,
             contactEmail: settings.contactEmail && typeof settings.contactEmail === 'string' && settings.contactEmail.trim()
               ? settings.contactEmail.trim()
-              : null,
-            contactPhone: settings.contactPhone && typeof settings.contactPhone === 'string' && settings.contactPhone.trim()
-              ? settings.contactPhone.trim()
               : null,
             updatedAt: Date.now(),
             updatedBy: user?.fullName || user?.email || 'Süper Admin'

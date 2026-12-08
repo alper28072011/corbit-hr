@@ -2,11 +2,11 @@ import React, { useState, useMemo, useEffect, useRef, ReactNode } from 'react';
 import { useStore } from '../store/useStore';
 import { PageHeader } from '../components/layout/PageHeader';
 import { usePageRefresh } from '../hooks/usePageRefresh';
-import { cn, naturalSort } from '../lib/utils';
+import { cn, naturalSort, stripPersonalData } from '../lib/utils';
 import { 
   Search, X, LayoutGrid, LayoutList, Grip, Users, 
   BedSingle, AlertTriangle, LogOut, CheckCircle, Wrench, ShieldAlert,
-  MoreVertical, FileText, Phone, Edit2, Trash2, Replace
+  MoreVertical, Edit2, Trash2, Replace
 } from 'lucide-react';
 import { canViewPage, can, PAGE_KEYS } from '../lib/permissions';
 import { motion, AnimatePresence } from 'motion/react';
@@ -63,20 +63,6 @@ const ActionMenu = ({ children }: { children: ReactNode }) => {
 
 export default function RackManagement() {
   const { facilities, rooms, hotels, staff, accommodations, maintenanceTickets, currentUser, roles } = useStore();
-  const sensitiveRequests = useStore(state => state.sensitiveDataAccessRequests || []);
-
-  const userSensitiveRequest = sensitiveRequests.find(r => r.userId === currentUser?.id);
-  const hasSensitiveDataAccess = currentUser?.email === 'alper28072011@gmail.com' || 
-                                 currentUser?.isPrimarySensitiveDataOwner === true || 
-                                 userSensitiveRequest?.status === 'Onaylandı';
-
-  const maskPhone = (phoneStr?: string) => {
-    if (!phoneStr) return '-';
-    if (hasSensitiveDataAccess) return phoneStr;
-    const clean = phoneStr.trim();
-    if (clean.length < 4) return '***';
-    return clean.slice(0, 3) + ' *** ** ' + clean.slice(-2);
-  };
 
   // Read preferences
   const uiPrefs = useStore(state => state.uiPreferences);
@@ -104,7 +90,7 @@ export default function RackManagement() {
   // Staff Management states for Room Detail Panel actions
   const [editingStaffId, setEditingStaffId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
-    fullName: '', tcNo: '', phone: '', birthDate: '', department: '', position: '', hotelId: '', gender: 'male' as const, status: '', notes: '', specialNote: '', checkInDate: '', checkOutDate: ''
+    fullName: '', department: '', position: '', hotelId: '', gender: 'male' as const, status: '', notes: '', specialNote: '', checkInDate: '', checkOutDate: ''
   });
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [changingRoomStaffInfo, setChangingRoomStaffInfo] = useState<{ staff: Staff, currentRoomId: string, currentFacilityId: string } | null>(null);
@@ -591,10 +577,6 @@ export default function RackManagement() {
                                         <span className="font-semibold text-stone-700">{hotels.find(h => h.id === res.hotelId)?.name || 'Otelsiz'}</span><br />
                                         {res.department} {res.department && res.position ? '·' : ''} {res.position}
                                      </p>
-                                     <div className="mt-2 flex items-center gap-3 text-[10px] text-stone-400">
-                                        <span title="TC / Passport"><FileText className="w-3 h-3 inline mr-1" />{res.tcNo || '-'}</span>
-                                        <span title="Telefon"><Phone className="w-3 h-3 inline mr-1" />{maskPhone(res.phone)}</span>
-                                     </div>
                                   </div>
                                   
                                   {(canEditStaff || canCheckoutStaff || canChangeRoom || canDeleteStaff) && (
@@ -603,7 +585,7 @@ export default function RackManagement() {
                                          {canEditStaff && (
                                              <button 
                                                onClick={() => {
-                                                 setEditForm({ ...res });
+                                                 setEditForm({ ...stripPersonalData(res as any) });
                                                  setEditingStaffId(res.id);
                                                }}
                                                className="w-full text-left px-4 py-2 text-sm text-stone-700 hover:bg-stone-50 flex items-center gap-2"
@@ -695,18 +677,6 @@ export default function RackManagement() {
               <div>
                 <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Ad Soyad *</label>
                 <input required type="text" value={editForm.fullName} onChange={e => setEditForm({...editForm, fullName: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Doğum Tarihi</label>
-                <input type="date" value={editForm.birthDate} onChange={e => setEditForm({...editForm, birthDate: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">TC Kimlik / Pasaport</label>
-                <input type="text" value={editForm.tcNo} onChange={e => setEditForm({...editForm, tcNo: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Telefon</label>
-                <input type="text" value={editForm.phone} onChange={e => setEditForm({...editForm, phone: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Çalıştığı Otel *</label>

@@ -5,7 +5,7 @@ import * as XLSX from "xlsx";
 import { useStore } from "../store/useStore";
 import { usePageRefresh } from "../hooks/usePageRefresh";
 import { Staff } from "../types";
-import { cn, calculateAge } from "../lib/utils";
+import { cn } from "../lib/utils";
 import { PAGE_KEYS, canViewPage, can } from "../lib/permissions";
 import { PageHeader } from "../components/layout/PageHeader";
 import CheckInWizard from "../components/staff/CheckInWizard";
@@ -79,10 +79,7 @@ export default function StaffManagement() {
     roles, 
     logs, 
     approvalRequests, 
-    cancelApprovalRequest,
-    sensitiveDataAccessRequests,
-    addSensitiveDataAccessRequest,
-    resolveSensitiveDataAccessRequest
+    cancelApprovalRequest
   } = useStore();
 
   const getStaffCreationTime = (st: any) => {
@@ -97,25 +94,6 @@ export default function StaffManagement() {
   };
 
   const refreshAction = usePageRefresh();
-
-  const userSensitiveRequest = (sensitiveDataAccessRequests || []).find(r => r.userId === currentUser?.id);
-  const hasSensitiveDataAccess = currentUser?.email === 'alper28072011@gmail.com' || 
-                                 currentUser?.isPrimarySensitiveDataOwner === true || 
-                                 userSensitiveRequest?.status === 'Onaylandı';
-
-  const maskPhone = (phoneStr?: string) => {
-    if (!phoneStr) return '-';
-    if (hasSensitiveDataAccess) return phoneStr;
-    const clean = phoneStr.trim();
-    if (clean.length < 4) return '***';
-    return clean.slice(0, 3) + ' *** ** ' + clean.slice(-2);
-  };
-
-  const maskBirthDate = (birthStr?: string) => {
-    if (!birthStr) return '-';
-    if (hasSensitiveDataAccess) return new Date(birthStr).toLocaleDateString('tr-TR') + ` (Yaş: ${calculateAge(birthStr)})`;
-    return '**/**/****';
-  };
 
   const [selectedStaffIds, setSelectedStaffIds] = useState<string[]>([]);
 
@@ -132,7 +110,7 @@ export default function StaffManagement() {
     : '';
 
   const [newStaff, setNewStaff] = useState({
-    fullName: '', tcNo: '', phone: '', birthDate: '', department: '', position: '', hotelId: defaultHotelId, gender: 'male' as const, category: 'Personel' as 'Personel' | 'Yönetici' | 'Stajyer' | 'Taşeron', isForeigner: false, notes: '', specialNote: '', checkInDate: '', checkOutDate: ''
+    fullName: '', department: '', position: '', hotelId: defaultHotelId, gender: 'male' as const, category: 'Personel' as 'Personel' | 'Yönetici' | 'Stajyer' | 'Taşeron', isForeigner: false, notes: '', specialNote: '', checkInDate: '', checkOutDate: ''
   });
 
   // Placement modal state
@@ -143,7 +121,7 @@ export default function StaffManagement() {
   // Edit Modal State
   const [editingStaffId, setEditingStaffId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
-    fullName: '', tcNo: '', phone: '', birthDate: '', department: '', position: '', hotelId: '', gender: 'male' as const, category: 'Personel' as 'Personel' | 'Yönetici' | 'Stajyer' | 'Taşeron', isForeigner: false, status: '', notes: '', specialNote: '', checkInDate: '', checkOutDate: ''
+    fullName: '', department: '', position: '', hotelId: '', gender: 'male' as const, category: 'Personel' as 'Personel' | 'Yönetici' | 'Stajyer' | 'Taşeron', isForeigner: false, status: '', notes: '', specialNote: '', checkInDate: '', checkOutDate: ''
   });
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
@@ -334,9 +312,8 @@ export default function StaffManagement() {
       if (globalSearch) {
         const term = globalSearch.toLowerCase();
         const matchName = item.staff.fullName.toLowerCase().includes(term);
-        const matchTc = item.staff.tcNo?.toLowerCase().includes(term);
         const matchRoom = item.room?.roomNumber ? String(item.room.roomNumber).toLowerCase().includes(term) : false;
-        if (!matchName && !matchTc && !matchRoom) return false;
+        if (!matchName && !matchRoom) return false;
       }
 
       // UI Filters
@@ -481,21 +458,18 @@ export default function StaffManagement() {
 
   const handleAddStaff = (e: import('react').FormEvent) => {
     e.preventDefault();
-    if (!newStaff.fullName || !newStaff.hotelId || !newStaff.department || !newStaff.phone || !newStaff.birthDate || !canAddStaff) return;
+    if (!newStaff.fullName || !newStaff.hotelId || !newStaff.department || !canAddStaff) return;
     addStaff({ ...newStaff, status: 'pending_placement' });
     setShowAddStaffForm(false);
     
     const dHotelId = availableHotels.length > 0 ? availableHotels[0].id : '';
-    setNewStaff({ fullName: '', tcNo: '', phone: '', birthDate: '', department: '', position: '', hotelId: dHotelId, gender: 'male', category: 'Personel', isForeigner: false, notes: '', specialNote: '', checkInDate: '', checkOutDate: '' });
+    setNewStaff({ fullName: '', department: '', position: '', hotelId: dHotelId, gender: 'male', category: 'Personel', isForeigner: false, notes: '', specialNote: '', checkInDate: '', checkOutDate: '' });
   };
 
   const downloadStaffTemplate = () => {
     const data = [
       {
-        "TC Kimlik No": "12345678901",
         "Ad Soyad": "Ahmet Yılmaz",
-        "Telefon": "5551234567",
-        "Doğum Tarihi": "1990-01-01",
         "Cinsiyet (Erkek/Kadin)": "Erkek",
         "Kategori": "Personel",
         "Yabancı Mı?": "Hayır",
@@ -508,10 +482,7 @@ export default function StaffManagement() {
         "Ozel Not (IK)": "Eşiyle kalacak"
       },
       {
-        "TC Kimlik No": "98765432109",
         "Ad Soyad": "Ayşe Demir",
-        "Telefon": "5559876543",
-        "Doğum Tarihi": "1995-05-15",
         "Cinsiyet (Erkek/Kadin)": "Kadin",
         "Kategori": "Stajyer",
         "Yabancı Mı?": "Evet",
@@ -558,22 +529,12 @@ export default function StaffManagement() {
         let duplicateCount = 0;
 
         for (const row of jsonData) {
-          const tcNo = String(row['TC Kimlik No'] || '').trim();
           const fullName = String(row['Ad Soyad'] || '').trim();
           const hotelNameOrCode = String(row['Otel Adi veya Sube Kodu'] || row['Otel Adi'] || '').trim();
           
           if (!fullName || !hotelNameOrCode) {
             errorCount++;
             continue;
-          }
-
-          // Duplicate check
-          if (tcNo) {
-            const exists = staff.some(s => s.tcNo === tcNo);
-            if (exists) {
-              duplicateCount++;
-              continue;
-            }
           }
 
           // Hotel check
@@ -583,6 +544,14 @@ export default function StaffManagement() {
           );
           if (!hotel) {
             errorCount++;
+            continue;
+          }
+
+          // Mükerrer kontrolü (TC tutulmadığı için ad soyad + otel ile)
+          const normName = fullName.toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ');
+          const exists = staff.some(s => !s.deletedAt && s.hotelId === hotel.id && (s.fullName || '').toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ').trim() === normName);
+          if (exists) {
+            duplicateCount++;
             continue;
           }
 
@@ -616,9 +585,7 @@ export default function StaffManagement() {
 
           newStaffList.push({
             staff: {
-              tcNo,
               fullName,
-              phone: String(row['Telefon'] || '').trim(),
               department: String(row['Departman'] || '').trim(),
               position: String(row['Gorev'] || '').trim(),
               hotelId: hotel.id,
@@ -627,7 +594,6 @@ export default function StaffManagement() {
               category,
               isForeigner,
               specialNote: String(row['Ozel Not (IK)'] || row['Ozel Not'] || '').trim(),
-              birthDate: String(row['Doğum Tarihi'] || row['Dogum Tarihi'] || '').trim(),
               notes: String(row['Notlar'] || '').trim(),
             },
             placement
@@ -672,9 +638,6 @@ export default function StaffManagement() {
   const handleOpenEdit = (staffData: import('../types').Staff) => {
     setEditForm({
       fullName: staffData.fullName,
-      tcNo: staffData.tcNo,
-      phone: staffData.phone || '',
-      birthDate: staffData.birthDate || '',
       department: staffData.department,
       position: staffData.position,
       hotelId: staffData.hotelId,
@@ -797,10 +760,7 @@ export default function StaffManagement() {
 
     const dataToExport = unifiedStaffData.map(item => {
       return {
-        'TC Kimlik No': item.staff.tcNo || '',
         'Ad Soyad': item.staff.fullName || '',
-        'Telefon': item.staff.phone || '',
-        'Doğum Tarihi': item.staff.birthDate ? new Date(item.staff.birthDate).toLocaleDateString('tr-TR') : '',
         'Cinsiyet': item.staff.gender === 'female' ? 'Kadın' : 'Erkek',
         'Kategori': item.staff.category || 'Personel',
         'Yabancı Mı?': item.staff.isForeigner ? 'Evet' : 'Hayır',
@@ -820,10 +780,7 @@ export default function StaffManagement() {
     
     // Auto-size columns slightly
     const colWidths = [
-      { wch: 15 }, // TC
       { wch: 25 }, // Ad Soyad
-      { wch: 15 }, // Telefon
-      { wch: 15 }, // Doğum
       { wch: 10 }, // Cinsiyet
       { wch: 20 }, // Otel
       { wch: 20 }, // Departman
@@ -1024,128 +981,6 @@ export default function StaffManagement() {
         />
       </div>
 
-      {/* Hassas Veri Erişim Kontrol Paneli */}
-      {(() => {
-        const isPrimaryOwner = currentUser?.isPrimarySensitiveDataOwner || currentUser?.email === 'alper28072011@gmail.com';
-        
-        // 1. Eğer Esas Sorumlu ise, beklemedeki istekleri listele
-        if (isPrimaryOwner) {
-          const pendingReqs = (sensitiveDataAccessRequests || []).filter(r => r.status === 'Bekliyor');
-          if (pendingReqs.length > 0) {
-            return (
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 shrink-0 shadow-sm animate-fade-in">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="text-amber-600 text-lg">🛡️</span>
-                  <h4 className="font-bold text-amber-900 text-sm">Hassas Veri Erişim Talepleri ({pendingReqs.length})</h4>
-                  <span className="text-[11px] text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full font-medium ml-auto">Esas Sorumlu Yetkisi</span>
-                </div>
-                <p className="text-xs text-amber-800 mb-3">Diğer kullanıcılar, Telefon Numarası ve Doğum Tarihi gibi hassas verileri görüntülemek için onayınızı bekliyor.</p>
-                <div className="space-y-2 max-h-48 overflow-y-auto">
-                  {pendingReqs.map(req => (
-                    <div key={req.id} className="flex items-center justify-between bg-white/80 backdrop-blur-sm p-3 rounded-xl border border-amber-100/50">
-                      <div>
-                        <p className="text-xs font-bold text-stone-800">{req.userName || req.userEmail}</p>
-                        <p className="text-[10px] text-stone-500">{req.userEmail} · {new Date(req.createdAt).toLocaleString('tr-TR')}</p>
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={async () => {
-                            if (confirm(`${req.userName || req.userEmail} için erişim iznini onaylıyor musunuz?`)) {
-                              await resolveSensitiveDataAccessRequest(req.id, 'Onaylandı');
-                            }
-                          }}
-                          className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer"
-                        >
-                          Onayla
-                        </button>
-                        <button
-                          onClick={async () => {
-                            if (confirm(`${req.userName || req.userEmail} için erişim iznini reddediyor musunuz?`)) {
-                              await resolveSensitiveDataAccessRequest(req.id, 'Reddedildi');
-                            }
-                          }}
-                          className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer"
-                        >
-                          Reddet
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          }
-          return null;
-        }
-
-        // 2. Eğer Esas Sorumlu DEĞİLSE ve erişimi yoksa, talep gönderme banner'ı göster
-        if (!hasSensitiveDataAccess) {
-          return (
-            <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 shrink-0 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div className="flex gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
-                  <span className="text-amber-600 text-lg">🔒</span>
-                </div>
-                <div>
-                  <h4 className="font-bold text-stone-800 text-sm">Hassas Veriler Gizlendi</h4>
-                  <p className="text-xs text-stone-500 mt-1">Personel Telefon Numarası ve Doğum Tarihi bilgileri güvenlik gereği sadece "Esas Sorumlu" tarafından görülür. Bilgileri görüntülemek için erişim talebinde bulunabilirsiniz.</p>
-                </div>
-              </div>
-              <div className="shrink-0 flex items-center gap-3">
-                {userSensitiveRequest?.status === 'Bekliyor' ? (
-                  <span className="px-3 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold rounded-xl flex items-center gap-1.5">
-                    <span className="w-2 h-2 bg-amber-500 rounded-full animate-pulse"></span>
-                    Erişim İsteği Onay Bekliyor
-                  </span>
-                ) : userSensitiveRequest?.status === 'Reddedildi' ? (
-                  <div className="flex flex-col items-end gap-1.5">
-                    <span className="text-[10px] text-red-600 font-semibold bg-red-50 border border-red-200 px-2 py-0.5 rounded-lg">Önceki İstek Reddedildi</span>
-                    <button
-                      onClick={async () => {
-                        if (confirm("Hassas verilere erişmek için talep göndermek istiyor musunuz?")) {
-                          await addSensitiveDataAccessRequest(currentUser?.id || '', currentUser?.fullName || currentUser?.email || '', currentUser?.email || '');
-                          alert("Talep başarıyla lojman esas sorumlusuna iletildi.");
-                        }
-                      }}
-                      className="px-4 py-2 bg-[#7C8363] hover:bg-[#686D53] text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
-                    >
-                      🛡️ Yeniden Talep Gönder
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={async () => {
-                      if (confirm("Hassas verilere erişmek için talep göndermek istiyor musunuz?")) {
-                        await addSensitiveDataAccessRequest(currentUser?.id || '', currentUser?.fullName || currentUser?.email || '', currentUser?.email || '');
-                        alert("Talep başarıyla lojman esas sorumlusuna iletildi.");
-                      }
-                    }}
-                    className="px-4 py-2 bg-[#7C8363] hover:bg-[#686D53] text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
-                  >
-                    🛡️ Erişim İzni Talep Et
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        }
-
-        // 3. Eğer erişimi onaylandıysa, yeşil bir bilgi rozeti gösterelim
-        if (userSensitiveRequest?.status === 'Onaylandı') {
-          return (
-            <div className="bg-emerald-50/50 border border-emerald-100 rounded-xl p-3 shrink-0 flex items-center justify-between text-xs text-emerald-800">
-              <span className="flex items-center gap-1.5 font-medium">
-                <span className="text-emerald-600 text-sm">🛡️</span>
-                Lojman Esas Sorumlusu tarafından onaylı hassas veri erişim yetkiniz bulunmaktadır.
-              </span>
-              <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Yetkili</span>
-            </div>
-          );
-        }
-
-        return null;
-      })()}
-
       {/* Status Tabs */}
       <div className="flex justify-between items-center border-b border-[#E8E6E1] shrink-0 px-2">
         <div className="flex gap-4">
@@ -1190,7 +1025,7 @@ export default function StaffManagement() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
             <input 
               type="text" 
-              placeholder="İsim, TC No veya Oda..." 
+              placeholder="İsim veya Oda..." 
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
               className="w-full pl-10 pr-4 py-2 bg-white border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363] shadow-sm transition-all"
@@ -1924,18 +1759,6 @@ export default function StaffManagement() {
                   <input required type="text" value={newStaff.fullName} onChange={e => setNewStaff({...newStaff, fullName: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" placeholder="Personel ad ve soyadı" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Doğum Tarihi *</label>
-                  <input required type="date" value={newStaff.birthDate} onChange={e => setNewStaff({...newStaff, birthDate: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">TC Kimlik / Pasaport</label>
-                  <input type="text" value={newStaff.tcNo} onChange={e => setNewStaff({...newStaff, tcNo: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" placeholder="TC veya Pasaport No" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Telefon *</label>
-                  <input required type="text" value={newStaff.phone} onChange={e => setNewStaff({...newStaff, phone: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" placeholder="Başında sıfır olmadan..." />
-                </div>
-                <div>
                   <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Çalıştığı Otel *</label>
                   <select 
                     required 
@@ -2072,18 +1895,6 @@ export default function StaffManagement() {
               <div>
                 <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Ad Soyad *</label>
                 <input required type="text" value={editForm.fullName} onChange={e => setEditForm({...editForm, fullName: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Doğum Tarihi *</label>
-                <input required type="date" value={editForm.birthDate} onChange={e => setEditForm({...editForm, birthDate: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">TC Kimlik / Pasaport</label>
-                <input type="text" value={editForm.tcNo} onChange={e => setEditForm({...editForm, tcNo: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Telefon *</label>
-                <input required type="text" value={editForm.phone} onChange={e => setEditForm({...editForm, phone: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Çalıştığı Otel *</label>
@@ -2241,15 +2052,6 @@ export default function StaffManagement() {
               top: tooltipData.y - 8 // 8px offset above the icon
             }}
           >
-            <span className="font-semibold block mb-1">TC Kimlik No: {s?.tcNo || '-'}</span>
-            <span className="block text-gray-200 mb-1">Telefon: {maskPhone(s?.phone)}</span>
-            {s?.birthDate ? (
-              <span className="block text-gray-200 border-t border-gray-600 mt-1 pt-1">
-                Doğum Tarihi: {maskBirthDate(s.birthDate)}
-              </span>
-            ) : (
-              <span className="block text-gray-400 italic border-t border-gray-600 mt-1 pt-1">Doğum Tarihi Belirtilmemiş</span>
-            )}
             {cTime ? (
               <span className="block text-gray-200 border-t border-gray-600 mt-1 pt-1 w-full text-center">
                 Oluşturulma Tarihi: {new Date(cTime).toLocaleString('tr-TR')}

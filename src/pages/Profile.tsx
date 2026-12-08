@@ -11,7 +11,6 @@ export default function Profile() {
 
   const [profileData, setProfileData] = useState({
     fullName: currentUser?.fullName || '',
-    phone: currentUser?.phone || '',
     avatarUrl: currentUser?.avatarUrl || ''
   });
 
@@ -174,10 +173,6 @@ export default function Profile() {
                 <div>
                   <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Ad Soyad</label>
                   <input required type="text" value={profileData.fullName} onChange={e => setProfileData({...profileData, fullName: e.target.value})} className="w-full px-4 py-2.5 bg-white border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" placeholder="Adınız Soyadınız" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Telefon Numarası</label>
-                  <input type="text" value={profileData.phone} onChange={e => setProfileData({...profileData, phone: e.target.value})} className="w-full px-4 py-2.5 bg-white border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" placeholder="Örn: 555 123 4567" />
                 </div>
                 
                 <div className="pt-4 flex justify-end">

@@ -245,7 +245,6 @@ function DormsTab({ facilities, hotels, canManage, addFacility, updateFacility, 
     name: '',
     address: '',
     contactPerson: '',
-    contactPhone: '',
     roomCapacity: 0,
     bedCapacity: 0,
     status: 'active' as const,
@@ -283,7 +282,6 @@ function DormsTab({ facilities, hotels, canManage, addFacility, updateFacility, 
         name: formData.name.trim(),
         address: formData.address,
         contactPerson: formData.contactPerson,
-        contactPhone: formData.contactPhone,
         roomCapacity: Number(formData.roomCapacity),
         bedCapacity: Number(formData.bedCapacity),
         status: formData.status,
@@ -295,7 +293,6 @@ function DormsTab({ facilities, hotels, canManage, addFacility, updateFacility, 
         name: formData.name.trim(),
         address: formData.address,
         contactPerson: formData.contactPerson,
-        contactPhone: formData.contactPhone,
         roomCapacity: Number(formData.roomCapacity),
         bedCapacity: Number(formData.bedCapacity),
         status: formData.status,
@@ -312,7 +309,6 @@ function DormsTab({ facilities, hotels, canManage, addFacility, updateFacility, 
       name: fac.name,
       address: fac.address || '',
       contactPerson: fac.contactPerson || '',
-      contactPhone: fac.contactPhone || '',
       roomCapacity: fac.roomCapacity || 0,
       bedCapacity: fac.bedCapacity || 0,
       status: fac.status || 'active',
@@ -351,10 +347,6 @@ function DormsTab({ facilities, hotels, canManage, addFacility, updateFacility, 
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Yetkili İletişim</label>
-                  <input type="text" value={formData.contactPhone} onChange={e => setFormData({...formData, contactPhone: e.target.value})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]" placeholder="Telefon numarası..." />
-                </div>
                 <div>
                   <label className="block text-xs font-semibold text-stone-500 uppercase mb-1">Durum *</label>
                   <select value={formData.status} onChange={e => setFormData({...formData, status: e.target.value as any})} className="w-full px-4 py-2 border border-[#E8E6E1] rounded-xl text-sm focus:outline-none focus:border-[#7C8363]">
@@ -441,7 +433,6 @@ function DormsTab({ facilities, hotels, canManage, addFacility, updateFacility, 
                     <td className="px-6 py-4">
                       <div className="flex flex-col">
                         <span className="text-sm font-medium text-stone-700 truncate max-w-[150px]">{fac.contactPerson || '-'}</span>
-                        {fac.contactPhone && <span className="text-xs text-stone-500 truncate max-w-[150px]">{fac.contactPhone}</span>}
                       </div>
                     </td>
                     <td className="px-6 py-4 text-center">

@@ -4,7 +4,6 @@ import {
   ShieldAlert, 
   Clock, 
   Mail, 
-  Phone, 
   Save, 
   PowerOff, 
   CheckCircle2, 
@@ -27,7 +26,6 @@ export default function MaintenanceSettingsTab() {
   const [message, setMessage] = useState<string>(() => currentMaintenance?.message || "Sistemlerimizde altyapı güçlendirme ve güvenlik güncellemeleri yapılmaktadır. Bu süre zarfında uygulamamız geçici olarak servis dışıdır. Kısa süre içinde tekrar hizmetinizde olacağız.");
   const [estimatedEndTime, setEstimatedEndTime] = useState<string>(() => currentMaintenance?.estimatedEndTime || "");
   const [contactEmail, setContactEmail] = useState<string>(() => currentMaintenance?.contactEmail || "");
-  const [contactPhone, setContactPhone] = useState<string>(() => currentMaintenance?.contactPhone || "");
   
   const [showPreview, setShowPreview] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
@@ -40,7 +38,6 @@ export default function MaintenanceSettingsTab() {
       if (currentMaintenance.message !== undefined && currentMaintenance.message !== null) setMessage(currentMaintenance.message);
       if (currentMaintenance.estimatedEndTime !== undefined) setEstimatedEndTime(currentMaintenance.estimatedEndTime || "");
       if (currentMaintenance.contactEmail !== undefined) setContactEmail(currentMaintenance.contactEmail || "");
-      if (currentMaintenance.contactPhone !== undefined) setContactPhone(currentMaintenance.contactPhone || "");
     }
   }, [currentMaintenance]);
 
@@ -81,7 +78,6 @@ export default function MaintenanceSettingsTab() {
         message: message.trim(),
         estimatedEndTime: estimatedEndTime.trim() || null,
         contactEmail: contactEmail.trim() || null,
-        contactPhone: contactPhone.trim() || null,
         allowedRoles: ['super_admin']
       });
 
@@ -110,7 +106,6 @@ export default function MaintenanceSettingsTab() {
         message: message.trim(),
         estimatedEndTime: estimatedEndTime.trim() || null,
         contactEmail: contactEmail.trim() || null,
-        contactPhone: contactPhone.trim() || null,
         allowedRoles: ['super_admin']
       });
       setEnabled(false);
@@ -371,19 +366,6 @@ export default function MaintenanceSettingsTab() {
                 />
               </div>
 
-              <div>
-                <label className="flex items-center gap-1.5 text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
-                  <Phone className="w-3.5 h-3.5 text-stone-400" />
-                  <span>Acil İletişim Telefonu</span>
-                </label>
-                <input
-                  type="text"
-                  value={contactPhone}
-                  onChange={(e) => setContactPhone(e.target.value)}
-                  placeholder="+90 (242) 510 00 00"
-                  className="w-full px-3.5 py-2 text-sm border border-stone-200 rounded-xl focus:outline-none focus:border-[#7C8363]"
-                />
-              </div>
             </div>
 
             {/* Security Notice */}
@@ -477,10 +459,9 @@ export default function MaintenanceSettingsTab() {
               )}
 
               {/* Contacts */}
-              {(contactEmail || contactPhone) && (
+              {contactEmail && (
                 <div className="p-2 rounded-lg bg-stone-50 border border-stone-200 text-[10px] text-stone-500 mb-3 space-y-0.5 text-left">
                   {contactEmail && <div>E-posta: <strong className="text-stone-700">{contactEmail}</strong></div>}
-                  {contactPhone && <div>Telefon: <strong className="text-stone-700">{contactPhone}</strong></div>}
                 </div>
               )}
 
